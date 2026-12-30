@@ -1,4 +1,20 @@
-[English](README.md) | [简体中文](README_Simplified_Chinese.md) | [繁體中文](README_Classical_Chinese.md)
+<p align="center">
+  <img width="100%" src="https://repository-images.githubusercontent.com/1368446179/676b2820-9511-4dc3-b2e8-380dbeb0ee2c" alt="Image Viewer · Anan Island pixel art">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Built%20with-HTML-32699a?style=flat-square&amp;labelColor=1e3553" alt="Built with · HTML">
+  <img src="https://img.shields.io/badge/Files-Local%20only-137768?style=flat-square&amp;labelColor=1e3553" alt="Files · Local only">
+</p>
+
+<p align="center">
+  <strong><a href="#user-content-guide">Guide</a> · <a href="image-viewer.html">Source</a> · <a href="LICENSE">License</a> · <a href="https://github.com/Anan-up#user-content-01-studio">Anan Island</a></strong><br>
+  <sub>English · <a href="README_Simplified_Chinese.md">Simplified Chinese</a> · <a href="README_Classical_Chinese.md">Traditional Chinese</a></sub>
+</p>
+
+> **Design note** · Point at a tiny detail and turn the mouse wheel. The viewer keeps that point under your cursor as the image grows, saving you a trip back across the frame.
+
+<a name="guide"></a>
 
 # Image Viewer
 
