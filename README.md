@@ -18,9 +18,11 @@
 
 # Image Viewer
 
-A **fully local, zero-upload, single-file** web image viewer. The entire application is packed into one `image-viewer.html` — double-click it and it runs in your browser. No server, no build step, no network required.
+**[Download v0.2 · HTML](https://github.com/Anan-up/Image-Viewer/releases/download/v0.2/image-viewer.html)** · [Portable ZIP](https://github.com/Anan-up/Image-Viewer/releases/download/v0.2/Image-Viewer-v0.2.zip) · [Release notes](https://github.com/Anan-up/Image-Viewer/releases/tag/v0.2)
 
-> It does one thing: viewing images. Multi-format support, free zoom / pan / rotate, and folder batch browsing. No cropping, doodling, or filters.
+Open local images and folders in a single HTML file. Zoom, pan or rotate without uploading your photos or changing the originals. The viewer works offline with no installation or build step.
+
+**New in v0.2** · Large folders load thumbnails as you scroll. Fit mode keeps the full image clear of both toolbars, and zooming stays anchored to the pointer. Paste an image with `Ctrl+V` or `Cmd+V` and press `?` for shortcuts.
 
 ---
 
@@ -35,6 +37,7 @@ A **fully local, zero-upload, single-file** web image viewer. The entire applica
 - [Technical Implementation](#technical-implementation)
 - [Known Limits & Trade-offs](#known-limits--trade-offs)
 - [File Structure](#file-structure)
+- [Regression Tests](#regression-tests)
 - [FAQ](#faq)
 - [Screenshot](#screenshot)
 - [License](#license)
@@ -43,16 +46,11 @@ A **fully local, zero-upload, single-file** web image viewer. The entire applica
 
 ## Quick Start
 
-1. Download `image-viewer.html` (or unzip `image-viewer.zip` to get it).
-2. Open the file in a browser (double-click it, or drag it into a browser window).
-3. Drag images / an entire folder into the window, or click "Select Images" / "Select Folder".
+1. Download [`image-viewer.html`](https://github.com/Anan-up/Image-Viewer/releases/download/v0.2/image-viewer.html) or extract it from the portable ZIP.
+2. Double-click the file to open it in your browser.
+3. Drag in images or a folder, use the file or folder picker, or paste a copied image with `Ctrl+V` / `Cmd+V`.
 
-No dependencies to install, no local server to start. If you prefer to serve it over `http://` (some browsers restrict certain APIs on `file://`), run any static server in that directory, for example:
-
-```bash
-python3 -m http.server 8000
-# Then open http://localhost:8000/image-viewer.html
-```
+Press `?` to see the shortcuts. The viewer works offline without any installation.
 
 ---
 
@@ -62,15 +60,16 @@ python3 -m http.server 8000
 |---|---|
 | **Multi-format** | JPG / JPEG / PNG / GIF / WebP / SVG / BMP / ICO / AVIF / TIFF, subject to each browser's own decoding capability |
 | **Fully local** | Images are read via `URL.createObjectURL` — **no server involved, no upload** |
-| **Folder browsing** | Supports "select an entire folder" and "drag in a folder", recursively expanding subdirectories |
+| **Folder browsing** | Drag in or select a folder to include subfolders. Each batch sorts naturally by path, so `2.jpg` comes before `10.jpg` |
+| **Display** | The layout adapts to narrow screens and follows your system’s light or dark theme |
 | **Free zoom** | Wheel / pinch / toolbar buttons, with pointer-anchored zooming |
 | **Pan** | Click-and-drag; single-finger drag on touch screens |
-| **Rotate** | 90° stepwise rotation, automatically re-fitting to the window afterwards |
+| **Rotate** | Rotate clockwise by 90°. Fit mode recalculates the scale, while manual zoom keeps its magnification |
 | **Fit / Actual size** | One-click toggle between "fit to window" and "1:1 original pixels" |
-| **Thumbnail strip** | Quick switching from the bottom strip; remove individual images |
-| **Immersive mode** | Toolbars auto-hide when the image overflows the viewport; move the mouse / finger to the screen edge to summon them temporarily |
+| **Thumbnail strip** | Switch images or remove one from the list. Only nearby thumbnails load as you scroll |
+| **Immersive mode** | Zoom past the fit scale to hide the bars. Move to the top or bottom edge to reveal them |
 | **Fullscreen** | Native Fullscreen API, with a `webkit` prefix fallback |
-| **Keyboard accessibility** | Complete shortcuts; thumbnails / buttons support Tab focus and screen-reader labels |
+| **Keyboard accessibility** | Focusable controls, screen-reader labels and a built-in shortcut guide |
 | **Smooth animation** | Eased transitions for zoom / rotate, automatically disabled while dragging and pinching to stay responsive |
 
 ---
@@ -79,17 +78,20 @@ python3 -m http.server 8000
 
 | Key | Action |
 |---|---|
+| `Ctrl+V` / `Cmd+V` | Paste an image from the clipboard |
 | `←` / `PageUp` | Previous image |
 | `→` / `Space` / `PageDown` | Next image |
+| `Home` / `End` | First / last image |
 | `+` / `=` | Zoom in |
 | `-` / `_` | Zoom out |
 | `0` / `f` / `F` | Fit to window |
 | `1` | Actual size (100%) |
 | `r` / `R` | Rotate 90° clockwise |
-| `Delete` / `Backspace` | Remove current image |
-| `Esc` | Exit fullscreen when in fullscreen; otherwise clear all |
+| `Delete` / `Backspace` | Remove the current image from the list |
+| `?` | Show keyboard shortcuts |
+| `Esc` | Close the shortcut guide first, then exit fullscreen if active. With neither open, clear the list and cancel pending imports |
 
-> When focus is on an interactive element such as a toolbar button or thumbnail, **`Space` is handled natively by that element** (e.g. activating a button) and will not be hijacked by the next-image shortcut.
+> With a button or thumbnail focused, **`Space` activates that control**. Removing or clearing images leaves the original files untouched.
 
 ---
 
@@ -97,15 +99,16 @@ python3 -m http.server 8000
 
 **Mouse**
 
-- Wheel: zoom centered on the pointer position
+- Roll the wheel over an image to zoom around the pointer. Over the thumbnail strip, the wheel scrolls through the list.
 - Hold left button and drag: pan
 - Double-click: toggle between "fit to window" and "actual size"
-- Hover the `×` at the top-right of a thumbnail: remove that image
+- Hover over a thumbnail and click `×` to remove it from the list
 - When zoomed in, move the cursor to the top / bottom edge of the screen: temporarily summon the toolbar
 
 **Touch**
 
-- Single-finger drag: pan
+- Drag with one finger to pan
+- Tap `×` on a thumbnail to remove that image from the list
 - Two-finger pinch: zoom (anchored on the midpoint of the two fingers, combined with overall two-finger translation)
 - When zoomed in, move a finger to the top / bottom edge: temporarily summon the toolbar
 
@@ -113,19 +116,15 @@ python3 -m http.server 8000
 
 ## Privacy & Security
 
-- **Zero upload**: Images are fed directly to `<img>` via a local object URL created by `URL.createObjectURL(file)`. Data never leaves your machine.
-- **Zero network**: The single file issues no external requests at all (no CDN, no fonts, no telemetry).
-- **Resource cleanup**: On page unload (`pagehide`, excluding bfcache scenarios), all object URLs are revoked via `revokeObjectURL` to prevent memory leaks.
+- **Local files** are displayed through object URLs created with `URL.createObjectURL(file)`. Pasting uses the image data supplied by the browser when you paste.
+- **Offline use** requires only the HTML file. The viewer makes no uploads or external requests.
+- **Cleanup** releases each object URL as soon as both the main view and thumbnail strip stop using it.
 
 ---
 
 ## Browser Support
 
-Aimed at all modern browsers (Chromium / Firefox / Safari and mobile):
-
-- Uses `ResizeObserver` to cache geometry, avoiding forced synchronous layout every frame.
-- The Fullscreen API binds both the standard event and `webkitfullscreenchange`.
-- Dragged-in folders are read recursively with `webkitGetAsEntry()` (widely supported in modern browsers).
+Designed for modern Chromium, Firefox and Safari browsers on desktop and mobile. Folder import, clipboard images, fullscreen and individual image formats depend on browser support. If a folder drop fails, try the folder picker or select individual files.
 
 ---
 
@@ -142,6 +141,7 @@ All zoom / pan / rotate operations are combined into one CSS `transform`:
 ```
 
 ```js
+const { tx, ty, scale, rot } = state;
 stage.style.transform =
   `translate(${tx}px, ${ty}px) scale(${scale}) rotate(${rot}deg)`;
 ```
@@ -158,30 +158,21 @@ T' = m - k · (m - T)
 
 This formula keeps the image point under the pointer stationary before and after zooming (`k = 1` is identity, with no jump).
 
-### 3. Cached geometry, eliminating per-frame layout thrashing
+### 3. Stable coordinates and fit mode
 
-```js
-let vp  = { left, top, w, h };   // viewport rect (getBoundingClientRect), maintained by ResizeObserver
-let win = { w, h };              // window size
-const BAR = 54;                  // top toolbar height
+The viewport covers the entire window. Only the bars move in immersive mode, so the pointer and image stay in the same coordinate system.
+
+Fit mode takes the actual height of the toolbar and thumbnail strip into account. The formulas below use the rotated width `w` and height `h` to calculate the initial scale and center. The viewer then applies its zoom limits.
+
+```text
+availableHeight = windowHeight - toolbarHeight - thumbnailHeight
+fitScale = min(windowWidth / w, availableHeight / h)
+centerY = toolbarHeight + availableHeight / 2
 ```
 
-`pointermove` during dragging / pinching only reads the cache, never triggering forced synchronous layout.
+### 4. Thumbnail rendering
 
-### 4. Decoupling fit-scale from immersive state (avoiding oscillation)
-
-The **baseline height used by `computeFitScale()` is fixed at `win.h - BAR`** (the non-immersive viewport height), not the live `vp.h`:
-
-```js
-function computeFitScale(){
-  const rotated = ((rot % 180) + 360) % 180 === 90;
-  const w = rotated ? imgDim.h : imgDim.w;
-  const h = rotated ? imgDim.w : imgDim.h;
-  return Math.min(win.w / w, Math.max(0, win.h - BAR) / h);
-}
-```
-
-Otherwise an infinite loop emerges: enter immersive mode → viewport becomes taller → `fitScale` grows → the "already zoomed in" check flips → exit immersive mode → … causing the toolbar to flicker. This baseline, together with the criterion in `updateChrome()` and the `lastWasFit` check, all go through `fitScaleClamped()` (i.e. additionally constrained by `MIN_SCALE` / `MAX_SCALE`), keeping all three consistent.
+The strip keeps the active thumbnail, the visible thumbnails and a buffer of up to three on each side. The current image shares its object URL with its thumbnail. Scrolling that thumbnail out of view keeps the full image open.
 
 ### 5. Gesture state machine
 
@@ -199,37 +190,55 @@ On release, it steps down one level at a time: `3 → 2` unconditionally rebuild
 
 ## Known Limits & Trade-offs
 
-- **`fit()` is off by one frame in immersive mode**: zoom is computed against `win.h - BAR` while centering uses the live `vp.h`, so there may be a one-frame slight offset on entering / leaving immersive mode. It is consistent immediately afterwards, and practically invisible.
-- **De-duplication between dragged-in files and the folder picker**: the de-dup key includes `webkitRelativePath`, so an image from the "folder picker" and the same-named file dragged in directly may be treated as two records (the path is empty when dragged in).
-- **Newly added images are appended, not globally re-sorted**: on repeated loads, new images are appended at the end (each batch internally ordered), leaving the order of already-loaded items untouched so as not to invalidate `state.index`.
-- **`MAX_SCALE` cap**: extremely small images (e.g. a 2×2 icon) are capped at `60×` when fitting to the window, rather than being scaled up to an absurd ratio.
+- **Duplicates** are identified by relative path, file size and last modification time. Both folder import methods keep the top-level folder name. Importing `trip/2.jpg` separately as `2.jpg` can yield a second entry.
+- **Order** follows Chinese locale sorting with numeric comparison within each batch. New batches go at the end, preserving the order of images already open.
+- **Unreadable files** are reported and skipped. Other readable images can still open.
+- **Large folders** still keep file references in memory. Only the rendered thumbnail count is limited to the area around the visible strip.
 
 ---
 
 ## File Structure
 
-```
+```text
 .
-├── image-viewer.html   # The entire implementation (HTML + CSS + JS, single file)
-├── image-viewer.zip    # Packaged build of the above single file
-└── README.md           # This document
+├── image-viewer.html              # Standalone viewer
+├── image-viewer.png               # Screenshot
+├── tests/viewer.cjs               # Optional browser regression tests
+├── README.md
+├── README_Simplified_Chinese.md
+├── README_Classical_Chinese.md
+└── LICENSE
 ```
+
+---
+
+## Regression Tests
+
+For development, install Node.js and run these commands from the repository root. The viewer itself needs no packages.
+
+```bash
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/viewer.cjs
+```
+
+To use an existing Edge installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to the full path of its executable and skip the Chromium installation step.
 
 ---
 
 ## FAQ
 
-**Q: Will the images I select or view be uploaded?**
-No. Local object URLs are used throughout, and there is no upload / network request logic anywhere in the code. It works offline.
+**Will this change the original files?**
 
-**Q: Why do some images fail to open?**
-Decoding is up to the browser — for instance, some browsers do not support TIFF / AVIF. Corrupted or unsupported files are skipped automatically.
+No. Rotating, removing an image or clearing the list only affects the current session.
 
-**Q: Do the icons need to go into the zip?**
-No. All icons are inline SVG, with no external resources.
+**Why do some images fail to open?**
 
-**Q: I want to change the shortcuts / zoom steps?**
-Search for `MIN_SCALE` / `MAX_SCALE` (zoom range), `1.15` / `1.3` (wheel and button steps), and the `keydown` listener near the end of the file (shortcut mappings).
+A file may be damaged, or the browser may lack a decoder for that format, such as TIFF. Try opening the file directly in the same browser.
+
+**Can I copy just the HTML file?**
+
+Yes. The styles, JavaScript and SVG icons are all inline.
 
 ---
 
